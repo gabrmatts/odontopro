@@ -21,6 +21,9 @@ import PersonalDataScreen from './src/screens/PersonalDataScreen';
 import NotificationsScreen from './src/screens/NotificationsScreen'; 
 import NotificationSettingsScreen from './src/screens/NotificationSettingsScreen'; 
 
+// Importação da Tela de Login
+import LoginScreen from './src/screens/LoginScreen';
+
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
 
@@ -43,8 +46,12 @@ export default function App() {
     // 2. Envolve todo o ecossistema de telas com o ThemeProvider global
     <ThemeProvider>
       <NavigationContainer>
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
+        {/* Adicionado initialRouteName para iniciar pelo Login */}
+        <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="Login">
           
+          {/* Tela de Login */}
+          <Stack.Screen name="Login" component={LoginScreen} />
+
           {/* Menu de Abas Principal */}
           <Stack.Screen name="Main" component={TabNavigator} />
           

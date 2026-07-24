@@ -1,45 +1,70 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Dimensions, Platform } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../ThemeContext'; 
+import React from "react";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Dimensions,
+  Platform,
+  LayoutAnimation,
+  UIManager,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "../ThemeContext";
 
-const { width } = Dimensions.get('window');
+// Habilita animações de layout fluidas no Android
+if (
+  Platform.OS === "android" &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+const { width } = Dimensions.get("window");
 
 const TAB_CONFIG = {
-  PainelTab: { label: 'Início', icon: 'home' },
-  AgendaTab: { label: 'Agenda', icon: 'calendar' },
-  HistóricoTab: { label: 'Relatórios', icon: 'stats-chart' },
-  ConfigTab: { label: 'Ajustes', icon: 'settings' },
+  PainelTab: { label: "Home", icon: "home" },
+  AgendaTab: { label: "Agenda", icon: "calendar" },
+  HistóricoTab: { label: "Relatórios", icon: "time" },
+  ConfigTab: { label: "Ajustes", icon: "settings" },
 };
 
 export default function CustomTabBar({ state, descriptors, navigation }) {
-  const { isDarkMode, colors } = useTheme();
+  const { isDarkMode } = useTheme();
 
   return (
     <View style={styles.container}>
-      {/* Barra flutuante com blur/sombra extremamente suave e bordas cirúrgicas */}
-      <View style={[
-        styles.tabBar, 
-        { 
-          backgroundColor: colors.card, 
-          borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)',
-          shadowColor: isDarkMode ? '#000000' : '#0F172A'
-        }
-      ]}>
+      <View
+        style={[
+          styles.tabBar,
+          {
+            backgroundColor: isDarkMode ? "#1E293B" : "#FFFFFF",
+            shadowColor: isDarkMode ? "#000000" : "#0F172A",
+          },
+        ]}
+      >
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
           if (options.tabBarVisible === false) return null;
 
           const isFocused = state.index === index;
-          const config = TAB_CONFIG[route.name] || { label: route.name, icon: 'square' };
+          const config = TAB_CONFIG[route.name] || {
+            label: route.name,
+            icon: "square",
+          };
 
-          // Cores baseadas no rigor do minimalismo
-          const activeColor = colors.brandBlue; 
-          const inactiveColor = isDarkMode ? '#64748B' : '#94A3B8';
+          const activeBgColor = "#0F4C81";
+          // Retornando para o azul escuro/ardósia original nos ícones inativos
+          const inactiveIconColor = isDarkMode ? "#94A3B8" : "#334155";
 
           const onPress = () => {
+            // Gatilho da magia: suaviza qualquer alteração de tamanho na tela
+            LayoutAnimation.configureNext(
+              LayoutAnimation.Presets.easeInEaseOut,
+            );
+
             const event = navigation.emit({
-              type: 'tabPress',
+              type: "tabPress",
               target: route.key,
               canPreventDefault: true,
             });
@@ -55,33 +80,32 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
               accessibilityRole="button"
               accessibilityState={isFocused ? { selected: true } : {}}
               onPress={onPress}
-              style={styles.tabItem}
-              activeOpacity={0.7}
+              // O Segredo: O item focado ganha 2x mais espaço (flex 2) que os outros (flex 1)
+              style={[styles.tabItem, { flex: isFocused ? 2 : 1 }]}
+              activeOpacity={0.8}
             >
-              {/* Indicador superior ultra-fino e discreto (apenas 2px de espessura) */}
-              <View style={[
-                styles.topIndicator, 
-                { backgroundColor: isFocused ? activeColor : 'transparent' }
-              ]} />
-
-              <View style={styles.contentContainer}>
-                <Ionicons 
-                  name={isFocused ? config.icon : `${config.icon}-outline`} 
-                  size={22} 
-                  color={isFocused ? activeColor : inactiveColor} 
-                  style={isFocused ? styles.activeIcon : null}
-                />
-                
-                <Text style={[
-                  styles.label, 
-                  { 
-                    color: isFocused ? (isDarkMode ? '#F8FAFC' : '#0F172A') : inactiveColor, 
-                    fontWeight: isFocused ? '600' : '500',
-                  }
-                ]}>
-                  {config.label}
-                </Text>
-              </View>
+              {isFocused ? (
+                <View
+                  style={[
+                    styles.activePill,
+                    { backgroundColor: activeBgColor },
+                  ]}
+                >
+                  <Ionicons name={config.icon} size={20} color="#FFFFFF" />
+                  {/* numberOfLines garante que nunca vá para a linha de baixo */}
+                  <Text style={styles.activeLabel} numberOfLines={1}>
+                    {config.label}
+                  </Text>
+                </View>
+              ) : (
+                <View style={styles.inactiveIconContainer}>
+                  <Ionicons
+                    name={`${config.icon}-outline`}
+                    size={24}
+                    color={inactiveIconColor}
+                  />
+                </View>
+              )}
             </TouchableOpacity>
           );
         })}
@@ -92,55 +116,52 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
 
 const styles = StyleSheet.create({
   container: {
-    position: 'absolute',
-    bottom: Platform.OS === 'ios' ? 24 : 16, 
+    position: "absolute",
+    bottom: Platform.OS === "ios" ? 32 : 24,
     left: 0,
     right: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "transparent",
   },
   tabBar: {
-    flexDirection: 'row',
-    width: width * 0.92, 
-    height: 64, // Altura reduzida para um perfil mais slim e sofisticado
-    borderRadius: 20, 
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
-    borderWidth: 1,
-    // Sombra de estúdio: muito suave, quase imperceptível, focada em profundidade limpa
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.04,
-    shadowRadius: 12,
-    elevation: 4,
+    flexDirection: "row",
+    width: width * 0.92,
+    height: 66, // Altura refinada
+    borderRadius: 33, // Exatamente metade da altura
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 8, // Mantém os itens longe das quinas
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08, // Sombra ligeiramente mais difusa e natural
+    shadowRadius: 16,
+    elevation: 8,
   },
   tabItem: {
-    flex: 1,
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
+    // Flex gerenciado dinamicamente no componente inline
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
   },
-  topIndicator: {
-    position: 'absolute',
-    top: 0,
-    width: 24, // Pequeno traço minimalista no topo do item ativo
-    height: 2,
-    borderRadius: 1,
+  activePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    height: 46, // Altura estática para a pílula interna não deformar
+    paddingHorizontal: 16, // Garante folga para o texto
+    borderRadius: 23,
   },
-  contentContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 4,
+  inactiveIconContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    height: 46,
+    width: 46,
   },
-  activeIcon: {
-    // Leve ganho de peso visual por iluminação/presença (opcional)
-    transform: [{ scale: 1.02 }],
-  },
-  label: {
-    fontSize: 10, // Diminuído para dar hierarquia elegante em relação ao ícone
-    marginTop: 4,
-    letterSpacing: 0.2,
+  activeLabel: {
+    color: "#FFFFFF",
+    fontWeight: "700",
+    fontSize: 14,
+    marginLeft: 6,
+    letterSpacing: 0.3,
   },
 });
